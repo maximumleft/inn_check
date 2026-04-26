@@ -1,0 +1,91 @@
+services:
+  nginx:
+    image: nginx:1.27-alpine
+    depends_on: [php]
+    ports:
+      - "8080:80"
+    volumes:
+      - ./:/app:ro
+      - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+
+  php:
+    build:
+      context: .
+      dockerfile: docker/php/Dockerfile
+      target: dev
+    depends_on: [mysql, rabbitmq, memcached]
+    environment: &app_env
+      APP_ENV: dev
+      DATABASE_URL: "mysql://app:app@mysql:3306/inn_checker?serverVersion=8.0.32&charset=utf8mb4"
+      MESSENGER_TRANSPORT_DSN: "amqp://guest:guest@rabbitmq:5672/%2f/messages"
+      MEMCACHED_DSN: "memcache://memcached:11211"
+      MERCURE_URL: http://mercure/.well-known/mercure
+      MERCURE_PUBLIC_URL: http://localhost:1337/.well-known/mercure
+      MERCURE_JWT_SECRET: "!ChangeThisMercureHubJWTSecretKey!"
+      DADATA_TOKEN: ${DADATA_TOKEN:-}
+      DADATA_API_URL: https://suggestions.dadata.ru/suggestions/api/4_1/rs/findById/party
+      DADATA_CACHE_TTL: 3600
+      DADATA_STALE_AFTER: "1 day"
+      VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
+      VAPID_SUBJECT: ${VAPID_SUBJECT:-mailto:admin@example.com}
+    volumes:
+      - ./:/app
+
+  worker:
+    build:
+      context: .
+      dockerfile: docker/php/Dockerfile
+      target: dev
+    depends_on: [mysql, rabbitmq, memcached]
+    command: php bin/console messenger:consume async --time-limit=3600 --memory-limit=256M -vv
+    environment: *app_env
+    restart: unless-stopped
+    volumes:
+      - ./:/app
+
+  mysql:
+    image: mysql:8.0
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: inn_checker
+      MYSQL_USER: app
+      MYSQL_PASSWORD: app
+    ports:
+      - "33307:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uapp", "-papp"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    ports:
+      - "15672:15672"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  memcached:
+    image: memcached:1.6-alpine
+    command: ["-m", "128"]
+
+  mercure:
+    image: dunglas/mercure
+    environment:
+      SERVER_NAME: ":80"
+      MERCURE_PUBLISHER_JWT_KEY: "!ChangeThisMercureHubJWTSecretKey!"
+      MERCURE_SUBSCRIBER_JWT_KEY: "!ChangeThisMercureHubJWTSecretKey!"
+      MERCURE_EXTRA_DIRECTIVES: |
+        cors_origins http://localhost:8080 http://127.0.0.1:8080
+        anonymous
+    ports:
+      - "1337:80"
+
+volumes:
+  mysql_data:

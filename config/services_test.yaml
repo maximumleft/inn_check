@@ -1,0 +1,8 @@
+services:
+    test.http_client:
+        class: Symfony\Component\HttpClient\MockHttpClient
+        public: true
+
+    Symfony\Contracts\HttpClient\HttpClientInterface:
+        alias: test.http_client
+        public: true

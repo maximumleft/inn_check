@@ -1,0 +1,22 @@
+framework:
+    cache:
+        prefix_seed: inn_checker
+        app: cache.adapter.memcached
+        default_memcached_provider: '%env(MEMCACHED_DSN)%'
+        pools:
+            app.dadata_cache:
+                adapter: cache.app
+                default_lifetime: '%env(int:DADATA_CACHE_TTL)%'
+
+when@dev:
+    framework:
+        cache:
+            app: cache.adapter.filesystem
+
+when@test:
+    framework:
+        cache:
+            app: cache.adapter.array
+            pools:
+                app.dadata_cache:
+                    adapter: cache.app

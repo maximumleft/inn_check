@@ -1,0 +1,37 @@
+framework:
+    messenger:
+        failure_transport: failed
+
+        transports:
+            async:
+                dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
+                retry_strategy:
+                    max_retries: 3
+                    delay: 2000
+                    multiplier: 2
+                    max_delay: 30000
+                options:
+                    exchange:
+                        name: app_exchange
+                        type: direct
+                    queues:
+                        app_messages: ~
+            failed:
+                dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
+                options:
+                    exchange:
+                        name: app_failed_exchange
+                        type: direct
+                    queues:
+                        app_failed: ~
+
+        routing:
+            App\Message\LookupInnMessage: async
+            App\Message\SendPushMessage: async
+
+when@test:
+    framework:
+        messenger:
+            transports:
+                async: 'in-memory://'
+                failed: 'in-memory://'

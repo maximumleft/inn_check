@@ -1,0 +1,48 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Проверка ИНН{% endblock %}
+
+{% block stylesheets %}
+    <link rel="stylesheet" href="{{ asset('css/app.css') }}">
+{% endblock %}
+
+{% block body %}
+    <main class="container">
+        <header class="header">
+            <h1>Проверка организации по ИНН</h1>
+            <button id="enable-push" class="ghost" type="button" hidden>Включить уведомления</button>
+        </header>
+
+        <form id="inn-form" novalidate>
+            <input
+                id="inn-input"
+                name="inn"
+                type="text"
+                inputmode="numeric"
+                pattern="\d{10}|\d{12}"
+                maxlength="12"
+                placeholder="10 или 12 цифр"
+                required
+            >
+            <button type="submit">Проверить</button>
+            <button id="refresh" type="button" class="ghost" disabled>Обновить асинхронно</button>
+        </form>
+
+        <section id="result" hidden>
+            <dl>
+                <dt>ИНН</dt><dd data-field="inn"></dd>
+                <dt>Название</dt><dd data-field="name"></dd>
+                <dt>Активность</dt><dd data-field="active"></dd>
+                <dt>ОКВЭД</dt><dd data-field="okved"></dd>
+            </dl>
+        </section>
+
+        <p id="status" class="status" hidden></p>
+        <p id="error" class="error" hidden></p>
+    </main>
+
+    <script>
+        window.MERCURE_PUBLIC_URL = {{ mercure_public_url|json_encode|raw }};
+    </script>
+    <script src="{{ asset('js/app.js') }}" defer></script>
+{% endblock %}
